@@ -1,0 +1,1550 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+
+// ─── MOCK DATA ───────────────────────────────────────────────────────────────
+const COURSES = [
+  {
+    id: 1, title: "Advanced React & Next.js Mastery", category: "Frontend", instructor: "Sarah Chen",
+    rating: 4.9, students: 12400, duration: "42h", level: "Advanced", price: 0,
+    tags: ["React", "Next.js", "TypeScript"], progress: 68,
+    thumb: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=400&q=80",
+    description: "Master React 18, Next.js 14, Server Components, and modern patterns used at top tech companies.",
+    lessons: 124, videoId: "w7ejDZ8SWv8", bookmarked: true,
+  },
+  {
+    id: 2, title: "Full-Stack Node.js & MongoDB", category: "Backend", instructor: "Alex Rivera",
+    rating: 4.8, students: 9800, duration: "38h", level: "Intermediate", price: 0,
+    tags: ["Node.js", "MongoDB", "Express"], progress: 32,
+    thumb: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=400&q=80",
+    description: "Build production-grade REST APIs and real-time applications from scratch.",
+    lessons: 98, videoId: "fBNz5xF-Kx4", bookmarked: false,
+  },
+  {
+    id: 3, title: "AI & Machine Learning with Python", category: "AI/ML", instructor: "Dr. Maya Patel",
+    rating: 4.9, students: 18700, duration: "56h", level: "Advanced", price: 0,
+    tags: ["Python", "TensorFlow", "PyTorch"], progress: 15,
+    thumb: "https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=400&q=80",
+    description: "From neural networks to LLMs — build AI systems used in the real world.",
+    lessons: 156, videoId: "aircAruvnKk", bookmarked: true,
+  },
+  {
+    id: 4, title: "UI/UX Design Masterclass", category: "Design", instructor: "Jordan Kim",
+    rating: 4.7, students: 7200, duration: "28h", level: "Beginner", price: 0,
+    tags: ["Figma", "Design Systems", "Prototyping"], progress: 88,
+    thumb: "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&q=80",
+    description: "Design world-class interfaces using Figma with real product design workflows.",
+    lessons: 76, videoId: "FTFaQWZBqQ8", bookmarked: false,
+  },
+  {
+    id: 5, title: "DevOps & Cloud Engineering", category: "DevOps", instructor: "Luca Martinez",
+    rating: 4.8, students: 5600, duration: "44h", level: "Intermediate", price: 0,
+    tags: ["Docker", "Kubernetes", "AWS"], progress: 0,
+    thumb: "https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?w=400&q=80",
+    description: "Deploy at scale with CI/CD, containers, and cloud-native infrastructure.",
+    lessons: 112, videoId: "1xo-0gCVhTU", bookmarked: false,
+  },
+  {
+    id: 6, title: "Blockchain & Web3 Development", category: "Web3", instructor: "Zara Okonkwo",
+    rating: 4.6, students: 4300, duration: "36h", level: "Advanced", price: 0,
+    tags: ["Solidity", "Ethereum", "DApps"], progress: 0,
+    thumb: "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=400&q=80",
+    description: "Build smart contracts and decentralized applications on Ethereum.",
+    lessons: 88, videoId: "gyMwXuJrbJQ", bookmarked: false,
+  },
+];
+
+const CATEGORIES = ["All", "Frontend", "Backend", "AI/ML", "Design", "DevOps", "Web3"];
+
+const ANALYTICS = {
+  totalStudents: 58300,
+  activeCourses: 142,
+  totalRevenue: 284700,
+  completionRate: 73,
+  weeklyData: [12, 19, 8, 15, 22, 18, 28, 24, 31, 26, 35, 29, 42, 38],
+  categoryData: [
+    { name: "Frontend", value: 35, color: "#00d4ff" },
+    { name: "Backend", value: 25, color: "#a855f7" },
+    { name: "AI/ML", value: 20, color: "#f59e0b" },
+    { name: "Design", value: 12, color: "#10b981" },
+    { name: "Other", value: 8, color: "#f43f5e" },
+  ],
+};
+
+const USERS = [
+  { id: 1, name: "Jamie Wong", email: "jamie@example.com", role: "user", courses: 4, joined: "Jan 2025", avatar: "JW" },
+  { id: 2, name: "Priya Sharma", email: "priya@example.com", role: "user", courses: 7, joined: "Feb 2025", avatar: "PS" },
+  { id: 3, name: "Marcus Bell", email: "marcus@example.com", role: "admin", courses: 12, joined: "Dec 2024", avatar: "MB" },
+  { id: 4, name: "Sofia Andersen", email: "sofia@example.com", role: "user", courses: 2, joined: "Mar 2025", avatar: "SA" },
+  { id: 5, name: "Kenji Tanaka", email: "kenji@example.com", role: "user", courses: 9, joined: "Jan 2025", avatar: "KT" },
+];
+
+const NOTES = {
+  1: [{ id: 1, text: "Server components run only on server — no client JS bundle", timestamp: "2:34:12", created: "Apr 10" }],
+  2: [],
+  3: [{ id: 1, text: "Gradient descent: update weights in opposite direction of gradient", timestamp: "1:12:05", created: "Apr 12" }],
+};
+
+// ─── ICONS ───────────────────────────────────────────────────────────────────
+const Icon = ({ name, size = 18, className = "" }) => {
+  const icons = {
+    home: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+    play: <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+    search: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+    star: <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+    users: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+    book: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
+    chart: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+    settings: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
+    bookmark: <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>,
+    bookmarkOff: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>,
+    note: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
+    cert: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>,
+    bot: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><line x1="12" y1="3" x2="12" y2="1"/><line x1="9" y1="15" x2="9" y2="17"/><line x1="15" y1="15" x2="15" y2="17"/></svg>,
+    send: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+    x: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+    menu: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>,
+    plus: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    trash: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+    edit: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+    arrow: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>,
+    lock: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+    lightning: <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+    globe: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+    check: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>,
+    clock: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+    chevDown: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="6 9 12 15 18 9"/></svg>,
+  };
+  return icons[name] || null;
+};
+
+// ─── STYLES ──────────────────────────────────────────────────────────────────
+const STYLE = `
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #050510;
+    --bg2: #090920;
+    --bg3: #0d0d2b;
+    --glass: rgba(255,255,255,0.04);
+    --glass2: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --cyan: #00d4ff;
+    --violet: #a855f7;
+    --pink: #f43f5e;
+    --amber: #f59e0b;
+    --green: #10b981;
+    --text: #f0f0ff;
+    --muted: rgba(240,240,255,0.45);
+    --subtle: rgba(240,240,255,0.18);
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+    --shadow-glow: 0 0 40px rgba(0,212,255,0.15);
+    --sidebar-w: 240px;
+  }
+
+  html, body, #root { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+
+  .app { display: flex; height: 100vh; overflow: hidden; position: relative; }
+
+  /* Grid noise overlay */
+  .app::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: var(--sidebar-w); height: 100vh; flex-shrink: 0;
+    background: rgba(9,9,32,0.95);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: relative; z-index: 10;
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    backdrop-filter: blur(20px);
+  }
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 800; font-size: 16px;
+    color: #fff; flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(0,212,255,0.4);
+  }
+  .logo-text { font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: -0.3px; }
+  .logo-text span { color: var(--cyan); }
+
+  .sidebar-nav { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+  .nav-section { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; color: var(--subtle); text-transform: uppercase; padding: 12px 8px 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    cursor: pointer; color: var(--muted);
+    font-size: 13.5px; font-weight: 500;
+    transition: all 0.2s; position: relative;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: var(--glass2); }
+  .nav-item.active {
+    color: var(--cyan); background: rgba(0,212,255,0.08);
+    border-color: rgba(0,212,255,0.2);
+  }
+  .nav-item.active::before {
+    content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 60%; border-radius: 0 3px 3px 0;
+    background: var(--cyan); box-shadow: 0 0 8px var(--cyan);
+  }
+  .nav-badge {
+    margin-left: auto; background: var(--violet);
+    color: #fff; font-size: 10px; font-weight: 700;
+    padding: 1px 7px; border-radius: 99px;
+  }
+
+  .sidebar-footer {
+    padding: 16px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .user-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: background 0.2s;
+  }
+  .user-card:hover { background: var(--glass2); }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .avatar.sm { width: 28px; height: 28px; font-size: 10px; }
+  .avatar.lg { width: 48px; height: 48px; font-size: 15px; }
+  .user-info-text { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--muted); }
+
+  /* ─── MAIN ─── */
+  .main { flex: 1; overflow-y: auto; position: relative; z-index: 1; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    padding: 0 28px;
+    background: rgba(5,5,16,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    height: 64px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .topbar-title { font-family: var(--font-display); font-weight: 700; font-size: 18px; flex: 1; }
+
+  .search-wrap {
+    position: relative; flex: 1; max-width: 380px;
+  }
+  .search-input {
+    width: 100%; height: 40px;
+    background: var(--glass2);
+    border: 1px solid var(--border2);
+    border-radius: 99px; color: var(--text);
+    font-family: var(--font-body); font-size: 13.5px;
+    padding: 0 16px 0 40px;
+    outline: none; transition: all 0.2s;
+  }
+  .search-input::placeholder { color: var(--subtle); }
+  .search-input:focus { border-color: rgba(0,212,255,0.4); box-shadow: 0 0 0 3px rgba(0,212,255,0.08); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .search-dropdown {
+    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 8px;
+    box-shadow: var(--shadow); z-index: 100;
+    animation: slideDown 0.15s ease;
+  }
+  .search-item {
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: 13.5px;
+    transition: background 0.15s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .search-item:hover { background: var(--glass2); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px; border-radius: 99px;
+    font-family: var(--font-body); font-size: 13.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; border: none; outline: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan), #0090ff);
+    color: #000;
+    box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 0 30px rgba(0,212,255,0.5); transform: translateY(-1px); }
+  .btn-ghost { background: var(--glass2); color: var(--text); border: 1px solid var(--border2); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+  .btn-danger { background: rgba(244,63,94,0.15); color: var(--pink); border: 1px solid rgba(244,63,94,0.3); }
+  .btn-danger:hover { background: rgba(244,63,94,0.25); }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+  .btn-icon { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 10px; background: var(--glass2); border: 1px solid var(--border); color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; transition: all 0.2s; }
+  .btn-icon:hover { color: var(--text); border-color: var(--border2); }
+
+  /* ─── PAGE CONTENT ─── */
+  .page { padding: 28px; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 20px rgba(0,212,255,0.3); } 50% { box-shadow: 0 0 40px rgba(0,212,255,0.6); } }
+
+  .page-header { margin-bottom: 28px; }
+  .page-title { font-family: var(--font-display); font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .page-sub { color: var(--muted); font-size: 14px; }
+
+  /* ─── STAT CARDS ─── */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative; overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0,212,255,0.4), transparent);
+  }
+  .stat-label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-value { font-family: var(--font-display); font-size: 28px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .stat-change { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .stat-change.up { color: var(--green); }
+  .stat-change.down { color: var(--pink); }
+  .stat-icon {
+    position: absolute; right: 16px; top: 16px;
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0.8;
+  }
+
+  /* ─── COURSE CARDS ─── */
+  .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  .course-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden; cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+    position: relative;
+  }
+  .course-card:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-4px); box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 30px rgba(0,212,255,0.08); }
+  .course-thumb { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--bg3); }
+  .thumb-wrap { position: relative; overflow: hidden; }
+  .thumb-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .course-card:hover .thumb-overlay { opacity: 1; }
+  .play-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(0,212,255,0.9);
+    display: flex; align-items: center; justify-content: center;
+    color: #000; transform: scale(0.8); transition: transform 0.2s;
+    box-shadow: 0 0 30px rgba(0,212,255,0.5);
+  }
+  .course-card:hover .play-btn { transform: scale(1); }
+  .course-level-badge {
+    position: absolute; top: 10px; left: 10px;
+    font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .badge-beginner { background: rgba(16,185,129,0.2); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-intermediate { background: rgba(245,158,11,0.2); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-advanced { background: rgba(168,85,247,0.2); color: var(--violet); border: 1px solid rgba(168,85,247,0.3); }
+  .bookmark-btn {
+    position: absolute; top: 10px; right: 10px;
+    width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; color: var(--muted);
+    backdrop-filter: blur(8px);
+  }
+  .bookmark-btn:hover, .bookmark-btn.active { color: var(--amber); border-color: rgba(245,158,11,0.4); }
+  .course-body { padding: 16px; }
+  .course-cat { font-size: 11px; font-weight: 600; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .course-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1.3; margin-bottom: 8px; }
+  .course-instructor { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .course-meta { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .rating { display: flex; align-items: center; gap: 3px; color: var(--amber); }
+  .progress-bar-wrap { background: rgba(255,255,255,0.08); border-radius: 99px; height: 4px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+  .progress-label { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+
+  /* ─── FILTERS ─── */
+  .filter-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+  .filter-chip {
+    padding: 7px 16px; border-radius: 99px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--border);
+    background: var(--glass); color: var(--muted);
+    transition: all 0.2s;
+  }
+  .filter-chip:hover { color: var(--text); border-color: var(--border2); }
+  .filter-chip.active { background: rgba(0,212,255,0.1); color: var(--cyan); border-color: rgba(0,212,255,0.3); }
+
+  /* ─── GLASS CARDS ─── */
+  .glass-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .glass-card-sm { padding: 16px; }
+  .card-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  /* ─── CHART ─── */
+  .mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 80px; }
+  .bar-item {
+    flex: 1; border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, var(--cyan), rgba(0,212,255,0.3));
+    transition: height 0.6s cubic-bezier(0.4,0,0.2,1); position: relative;
+    min-height: 4px;
+  }
+  .bar-item:hover { background: linear-gradient(180deg, #fff, var(--cyan)); }
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ─── VIDEO PLAYER ─── */
+  .player-wrap {
+    background: #000; border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--border);
+    position: relative;
+  }
+  .player-wrap iframe { display: block; width: 100%; aspect-ratio: 16/9; border: none; }
+
+  /* ─── CHAT ─── */
+  .chat-panel {
+    position: fixed; bottom: 24px; right: 24px; z-index: 1000;
+    width: 360px;
+    animation: slideUp 0.3s ease;
+  }
+  .chat-header {
+    background: linear-gradient(135deg, rgba(168,85,247,0.2), rgba(0,212,255,0.15));
+    border: 1px solid rgba(168,85,247,0.3);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 10px;
+    backdrop-filter: blur(20px);
+  }
+  .chat-body {
+    background: rgba(9,9,32,0.97);
+    border: 1px solid rgba(168,85,247,0.2); border-top: none;
+    height: 320px; overflow-y: auto;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    backdrop-filter: blur(20px);
+  }
+  .chat-msg { max-width: 82%; animation: slideUp 0.2s ease; }
+  .chat-msg.user { align-self: flex-end; }
+  .chat-bubble {
+    padding: 10px 14px; border-radius: 16px; font-size: 13.5px; line-height: 1.5;
+  }
+  .chat-msg.ai .chat-bubble { background: var(--glass2); border: 1px solid var(--border2); border-radius: 16px 16px 16px 4px; }
+  .chat-msg.user .chat-bubble { background: linear-gradient(135deg, var(--violet), #6366f1); color: #fff; border-radius: 16px 16px 4px 16px; }
+  .chat-footer {
+    background: rgba(9,9,32,0.97);
+    border: 1px solid rgba(168,85,247,0.2); border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: 12px;
+    display: flex; gap: 8px;
+    backdrop-filter: blur(20px);
+  }
+  .chat-input {
+    flex: 1; background: var(--glass2); border: 1px solid var(--border2);
+    border-radius: 99px; color: var(--text); font-family: var(--font-body);
+    font-size: 13.5px; padding: 9px 16px; outline: none;
+  }
+  .chat-input:focus { border-color: rgba(168,85,247,0.5); }
+  .chat-fab {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    border: none; color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 30px rgba(168,85,247,0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: glow 3s ease-in-out infinite;
+  }
+  .chat-fab:hover { transform: scale(1.1); }
+
+  /* ─── NOTES ─── */
+  .note-card {
+    background: rgba(245,158,11,0.06);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: var(--radius-sm);
+    padding: 14px; margin-bottom: 10px;
+  }
+  .note-text { font-size: 13.5px; line-height: 1.5; margin-bottom: 6px; }
+  .note-meta { font-size: 11px; color: var(--muted); display: flex; gap: 12px; }
+  .note-timestamp { color: var(--amber); font-weight: 600; }
+
+  /* ─── CERTIFICATE ─── */
+  .cert-card {
+    background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(168,85,247,0.08));
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: var(--radius);
+    padding: 28px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .cert-card::before {
+    content: ''; position: absolute; inset: 2px; border: 1px solid rgba(245,158,11,0.15); border-radius: calc(var(--radius) - 2px); pointer-events: none;
+  }
+  .cert-title { font-family: var(--font-display); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; color: var(--amber); margin-bottom: 8px; }
+  .cert-name { font-family: var(--font-display); font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+  .cert-course { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+
+  /* ─── ADMIN TABLE ─── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 14px 16px; font-size: 13.5px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .data-table tr:hover td { background: var(--glass); }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* ─── HERO ─── */
+  .hero {
+    background: linear-gradient(135deg, rgba(0,212,255,0.05) 0%, rgba(168,85,247,0.08) 50%, rgba(244,63,94,0.04) 100%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 40px;
+    margin-bottom: 32px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; right: -80px; top: -80px;
+    width: 400px; height: 400px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: ''; position: absolute; right: 40px; top: 50%; transform: translateY(-50%);
+    font-size: 120px; opacity: 0.05; font-family: var(--font-display); font-weight: 900;
+    line-height: 1; pointer-events: none;
+  }
+  .hero-greeting { font-size: 13px; font-weight: 600; color: var(--cyan); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
+  .hero-title { font-family: var(--font-display); font-size: 34px; font-weight: 900; line-height: 1.1; margin-bottom: 12px; letter-spacing: -1px; }
+  .hero-title .gradient { background: linear-gradient(135deg, var(--cyan), var(--violet)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero-sub { color: var(--muted); font-size: 15px; max-width: 480px; line-height: 1.6; margin-bottom: 24px; }
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-stats { display: flex; gap: 32px; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .hero-stat-item { }
+  .hero-stat-val { font-family: var(--font-display); font-size: 22px; font-weight: 800; }
+  .hero-stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ─── SKELETON ─── */
+  .skeleton {
+    background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+
+  /* ─── MODAL ─── */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.15s ease;
+  }
+  .modal {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 20px; padding: 28px;
+    width: 100%; max-width: 580px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+    animation: slideUp 0.2s ease;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-family: var(--font-display); font-size: 20px; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+
+  /* ─── FORM ─── */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .form-input {
+    width: 100%; background: var(--glass2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: var(--font-body); font-size: 14px;
+    padding: 10px 14px; outline: none; transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: rgba(0,212,255,0.4); }
+  .form-input::placeholder { color: var(--subtle); }
+  select.form-input { cursor: pointer; }
+  textarea.form-input { resize: vertical; min-height: 80px; }
+
+  /* ─── TABS ─── */
+  .tab-bar { display: flex; gap: 4px; padding: 4px; background: var(--glass); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; width: fit-content; }
+  .tab-btn { padding: 8px 20px; border-radius: 9px; font-size: 13.5px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--muted); transition: all 0.2s; font-family: var(--font-body); }
+  .tab-btn.active { background: rgba(0,212,255,0.12); color: var(--cyan); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* ─── AUTH ─── */
+  .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg); position: relative; overflow: hidden; }
+  .auth-glow { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; }
+  .auth-card { width: 100%; max-width: 420px; background: rgba(13,13,43,0.9); border: 1px solid var(--border2); border-radius: 24px; padding: 36px; backdrop-filter: blur(20px); position: relative; z-index: 1; }
+  .auth-logo { text-align: center; margin-bottom: 28px; }
+  .auth-title { font-family: var(--font-display); font-size: 24px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+  .auth-sub { color: var(--muted); font-size: 14px; text-align: center; margin-bottom: 28px; }
+  .auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+  .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .auth-divider span { font-size: 12px; color: var(--subtle); }
+  .auth-switch { text-align: center; font-size: 13.5px; color: var(--muted); margin-top: 20px; }
+  .auth-switch a { color: var(--cyan); cursor: pointer; }
+
+  /* ─── MISC ─── */
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; background: var(--glass2); border: 1px solid var(--border); color: var(--muted); }
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .empty-state { text-align: center; padding: 48px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .tooltip { font-size: 11px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .mb-1 { margin-bottom: 4px; }
+  .mb-2 { margin-bottom: 8px; }
+  .mb-3 { margin-bottom: 12px; }
+  .mb-4 { margin-bottom: 16px; }
+  .mt-3 { margin-top: 12px; }
+  .mt-4 { margin-top: 16px; }
+  .text-sm { font-size: 13px; }
+  .text-xs { font-size: 11px; }
+  .text-muted { color: var(--muted); }
+  .text-cyan { color: var(--cyan); }
+  .text-violet { color: var(--violet); }
+  .text-amber { color: var(--amber); }
+  .text-green { color: var(--green); }
+  .text-pink { color: var(--pink); }
+  .font-bold { font-weight: 700; }
+  .w-full { width: 100%; }
+  .rounded { border-radius: var(--radius-sm); }
+  .overflow-hidden { overflow: hidden; }
+
+  @media (max-width: 768px) {
+    .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); z-index: 100; }
+    .sidebar.open { transform: translateX(0); }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .hero { padding: 28px 20px; }
+    .hero-title { font-size: 24px; }
+    .page { padding: 16px; }
+    .courses-grid { grid-template-columns: 1fr; }
+    .chat-panel { width: calc(100vw - 32px); right: 16px; }
+  }
+`;
+
+// ─── COMPONENTS ──────────────────────────────────────────────────────────────
+
+function SkeletonCard() {
+  return (
+    <div className="course-card" style={{ pointerEvents: "none" }}>
+      <div className="skeleton" style={{ height: 160 }} />
+      <div style={{ padding: 16 }}>
+        <div className="skeleton mb-2" style={{ height: 10, width: "40%" }} />
+        <div className="skeleton mb-1" style={{ height: 14, width: "90%" }} />
+        <div className="skeleton mb-2" style={{ height: 14, width: "70%" }} />
+        <div className="skeleton" style={{ height: 10, width: "60%" }} />
+      </div>
+    </div>
+  );
+}
+
+function MiniBarChart({ data, color = "var(--cyan)" }) {
+  const max = Math.max(...data);
+  return (
+    <div className="mini-chart">
+      {data.map((v, i) => (
+        <div key={i} className="bar-item" style={{ height: `${(v / max) * 100}%`, background: `linear-gradient(180deg, ${color}, ${color}44)` }} />
+      ))}
+    </div>
+  );
+}
+
+function DonutChart({ data }) {
+  const total = data.reduce((a, b) => a + b.value, 0);
+  let cumulativePercent = 0;
+  const segments = data.map((d) => {
+    const startAngle = (cumulativePercent / total) * 360;
+    cumulativePercent += d.value;
+    const endAngle = (cumulativePercent / total) * 360;
+    const r = 40;
+    const cx = 50; const cy = 50;
+    const startRad = (startAngle - 90) * (Math.PI / 180);
+    const endRad = (endAngle - 90) * (Math.PI / 180);
+    const x1 = cx + r * Math.cos(startRad);
+    const y1 = cy + r * Math.sin(startRad);
+    const x2 = cx + r * Math.cos(endRad);
+    const y2 = cy + r * Math.sin(endRad);
+    const large = endAngle - startAngle > 180 ? 1 : 0;
+    return { ...d, path: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z` };
+  });
+  return (
+    <div className="donut-wrap">
+      <svg viewBox="0 0 100 100" width="100" height="100" style={{ flexShrink: 0 }}>
+        {segments.map((s, i) => <path key={i} d={s.path} fill={s.color} opacity="0.85" />)}
+        <circle cx="50" cy="50" r="25" fill="var(--bg2)" />
+        <text x="50" y="46" textAnchor="middle" fill="var(--text)" fontSize="9" fontWeight="700" fontFamily="Syne">{total}%</text>
+        <text x="50" y="55" textAnchor="middle" fill="var(--muted)" fontSize="6">completion</text>
+      </svg>
+      <div className="donut-legend">
+        {data.map((d, i) => (
+          <div key={i} className="legend-item">
+            <div className="legend-dot" style={{ background: d.color }} />
+            <span style={{ fontSize: 12, color: "var(--muted)" }}>{d.name}</span>
+            <span style={{ marginLeft: "auto", fontWeight: 600, fontSize: 12 }}>{d.value}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StarRating({ rating }) {
+  return (
+    <div className="rating">
+      <Icon name="star" size={12} />
+      <span style={{ fontSize: 12, fontWeight: 700 }}>{rating}</span>
+    </div>
+  );
+}
+
+function CourseCard({ course, onOpen, onBookmark }) {
+  const badgeClass = { Beginner: "badge-beginner", Intermediate: "badge-intermediate", Advanced: "badge-advanced" }[course.level] || "badge-beginner";
+  return (
+    <div className="course-card" onClick={() => onOpen(course)}>
+      <div className="thumb-wrap">
+        <img src={course.thumb} alt={course.title} className="course-thumb" loading="lazy" />
+        <div className="thumb-overlay"><div className="play-btn"><Icon name="play" size={16} /></div></div>
+        <span className={`course-level-badge ${badgeClass}`}>{course.level}</span>
+        <button className={`bookmark-btn ${course.bookmarked ? "active" : ""}`} onClick={e => { e.stopPropagation(); onBookmark(course.id); }}>
+          {course.bookmarked ? <Icon name="bookmark" size={14} /> : <Icon name="bookmarkOff" size={14} />}
+        </button>
+      </div>
+      <div className="course-body">
+        <div className="course-cat">{course.category}</div>
+        <div className="course-title">{course.title}</div>
+        <div className="course-instructor">by {course.instructor}</div>
+        <div className="course-meta">
+          <StarRating rating={course.rating} />
+          <span><Icon name="users" size={11} style={{ marginRight: 3 }} />{(course.students / 1000).toFixed(1)}k</span>
+          <span><Icon name="clock" size={11} style={{ marginRight: 3 }} />{course.duration}</span>
+        </div>
+        {course.progress > 0 && (
+          <>
+            <div className="progress-bar-wrap"><div className="progress-bar" style={{ width: `${course.progress}%` }} /></div>
+            <div className="progress-label"><span>Progress</span><span>{course.progress}%</span></div>
+          </>
+        )}
+        <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
+          {course.tags.map(t => <span key={t} className="tag">{t}</span>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── PAGES ───────────────────────────────────────────────────────────────────
+
+function DashboardPage({ user, courses, onOpenCourse, onBookmark }) {
+  const enrolled = courses.filter(c => c.progress > 0);
+  const bookmarked = courses.filter(c => c.bookmarked);
+
+  return (
+    <div className="page">
+      <div className="hero">
+        <div className="hero-greeting">👋 Welcome back</div>
+        <h1 className="hero-title">
+          Keep going, <span className="gradient">{user.name.split(" ")[0]}</span>!<br />
+          You're doing amazing.
+        </h1>
+        <p className="hero-sub">You have {enrolled.length} active courses. Your next milestone is just a few lessons away.</p>
+        <div className="hero-actions">
+          <button className="btn btn-primary"><Icon name="play" size={14} />Continue Learning</button>
+          <button className="btn btn-ghost"><Icon name="globe" size={14} />Explore Courses</button>
+        </div>
+        <div className="hero-stats">
+          <div className="hero-stat-item">
+            <div className="hero-stat-val text-cyan">{enrolled.length}</div>
+            <div className="hero-stat-label">Active Courses</div>
+          </div>
+          <div className="hero-stat-item">
+            <div className="hero-stat-val text-violet">{bookmarked.length}</div>
+            <div className="hero-stat-label">Bookmarked</div>
+          </div>
+          <div className="hero-stat-item">
+            <div className="hero-stat-val text-amber">
+              {enrolled.length > 0 ? Math.round(enrolled.reduce((a, c) => a + c.progress, 0) / enrolled.length) : 0}%
+            </div>
+            <div className="hero-stat-label">Avg. Progress</div>
+          </div>
+          <div className="hero-stat-item">
+            <div className="hero-stat-val text-green">{enrolled.filter(c => c.progress === 100).length}</div>
+            <div className="hero-stat-label">Completed</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid-2 mb-4" style={{ marginBottom: 24 }}>
+        <div className="glass-card">
+          <div className="card-title"><Icon name="chart" size={16} className="text-cyan" />Weekly Activity</div>
+          <MiniBarChart data={ANALYTICS.weeklyData.slice(-10)} />
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}>
+            <span className="text-xs text-muted">Last 10 days</span>
+            <span className="text-xs text-green">↑ 24% vs last week</span>
+          </div>
+        </div>
+        <div className="glass-card">
+          <div className="card-title"><Icon name="book" size={16} className="text-violet" />Learning Distribution</div>
+          <DonutChart data={ANALYTICS.categoryData} />
+        </div>
+      </div>
+
+      <div className="page-header">
+        <div className="flex justify-between items-center">
+          <div>
+            <div className="page-title" style={{ fontSize: 20 }}>Continue Learning</div>
+            <div className="page-sub">{enrolled.length} courses in progress</div>
+          </div>
+        </div>
+      </div>
+
+      {enrolled.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-icon">📚</div>
+          <p>No courses started yet. Explore the catalog!</p>
+        </div>
+      ) : (
+        <div className="courses-grid">
+          {enrolled.map(c => <CourseCard key={c.id} course={c} onOpen={onOpenCourse} onBookmark={onBookmark} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CoursesPage({ courses, onOpenCourse, onBookmark, loading }) {
+  const [cat, setCat] = useState("All");
+  const [sort, setSort] = useState("popular");
+
+  const filtered = courses
+    .filter(c => cat === "All" || c.category === cat)
+    .sort((a, b) => sort === "popular" ? b.students - a.students : sort === "rating" ? b.rating - a.rating : a.title.localeCompare(b.title));
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">Explore Courses</div>
+        <div className="page-sub">{filtered.length} courses available</div>
+      </div>
+      <div className="filter-bar">
+        {CATEGORIES.map(c => <button key={c} className={`filter-chip ${cat === c ? "active" : ""}`} onClick={() => setCat(c)}>{c}</button>)}
+        <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+          <select className="form-input" style={{ padding: "7px 12px", fontSize: 13, borderRadius: 99 }} value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="popular">Most Popular</option>
+            <option value="rating">Top Rated</option>
+            <option value="alpha">A–Z</option>
+          </select>
+        </div>
+      </div>
+      <div className="courses-grid">
+        {loading ? Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />) :
+          filtered.map(c => <CourseCard key={c.id} course={c} onOpen={onOpenCourse} onBookmark={onBookmark} />)}
+      </div>
+    </div>
+  );
+}
+
+function CourseDetailPage({ course, notes, onBack, onSaveNote }) {
+  const [tab, setTab] = useState("overview");
+  const [noteText, setNoteText] = useState("");
+  const courseNotes = notes[course.id] || [];
+
+  const handleAddNote = () => {
+    if (!noteText.trim()) return;
+    onSaveNote(course.id, { id: Date.now(), text: noteText, timestamp: "3:22:00", created: "Apr 15" });
+    setNoteText("");
+  };
+
+  return (
+    <div className="page">
+      <button className="btn btn-ghost btn-sm mb-4" onClick={onBack} style={{ marginBottom: 16 }}>
+        ← Back to Courses
+      </button>
+      <div className="grid-2" style={{ marginBottom: 24 }}>
+        <div>
+          <div style={{ marginBottom: 6 }} className="flex items-center gap-2">
+            <span className="tag" style={{ color: "var(--cyan)", borderColor: "rgba(0,212,255,0.3)", background: "rgba(0,212,255,0.08)" }}>{course.category}</span>
+            <span className={`course-level-badge ${({ Beginner: "badge-beginner", Intermediate: "badge-intermediate", Advanced: "badge-advanced" }[course.level])}`} style={{ position: "static" }}>{course.level}</span>
+          </div>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 800, lineHeight: 1.2, marginBottom: 10 }}>{course.title}</h1>
+          <p className="text-muted" style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 16 }}>{course.description}</p>
+          <div className="flex gap-3 items-center mb-4" style={{ marginBottom: 16 }}>
+            <StarRating rating={course.rating} />
+            <span className="text-sm text-muted"><Icon name="users" size={12} style={{ marginRight: 4 }} />{course.students.toLocaleString()} students</span>
+            <span className="text-sm text-muted"><Icon name="clock" size={12} style={{ marginRight: 4 }} />{course.duration}</span>
+            <span className="text-sm text-muted"><Icon name="book" size={12} style={{ marginRight: 4 }} />{course.lessons} lessons</span>
+          </div>
+          <div className="flex gap-2">
+            <button className="btn btn-primary"><Icon name="play" size={14} />Start Learning</button>
+            <button className="btn btn-ghost"><Icon name="bookmark" size={14} />{course.bookmarked ? "Saved" : "Save"}</button>
+          </div>
+        </div>
+        <div className="player-wrap">
+          <iframe src={`https://www.youtube.com/embed/${course.videoId}?rel=0&modestbranding=1`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen title={course.title} />
+        </div>
+      </div>
+
+      {course.progress > 0 && (
+        <div className="glass-card mb-4" style={{ marginBottom: 20 }}>
+          <div className="flex justify-between items-center mb-2" style={{ marginBottom: 8 }}>
+            <span className="text-sm font-bold">Your Progress</span>
+            <span className="text-cyan font-bold">{course.progress}%</span>
+          </div>
+          <div className="progress-bar-wrap" style={{ height: 8 }}><div className="progress-bar" style={{ width: `${course.progress}%` }} /></div>
+        </div>
+      )}
+
+      <div className="tab-bar">
+        {["overview", "notes", "certificate"].map(t => (
+          <button key={t} className={`tab-btn ${tab === t ? "active" : ""}`} onClick={() => setTab(t)}>
+            {t.charAt(0).toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && (
+        <div>
+          <div className="glass-card">
+            <div className="card-title"><Icon name="book" size={16} />About this course</div>
+            <p style={{ fontSize: 14, lineHeight: 1.7, color: "var(--muted)" }}>{course.description} This course covers everything from fundamentals to advanced production techniques, with hands-on projects and real-world examples from industry experts.</p>
+            <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
+              {course.tags.map(t => <span key={t} className="tag">{t}</span>)}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "notes" && (
+        <div>
+          <div className="glass-card mb-4" style={{ marginBottom: 16 }}>
+            <div className="card-title"><Icon name="note" size={16} />Add Note</div>
+            <textarea className="form-input w-full mb-2" placeholder="Type your note here..." value={noteText} onChange={e => setNoteText(e.target.value)} rows={3} style={{ marginBottom: 10 }} />
+            <button className="btn btn-primary btn-sm" onClick={handleAddNote}><Icon name="plus" size={14} />Save Note</button>
+          </div>
+          {courseNotes.length === 0 ? (
+            <div className="empty-state"><div className="empty-icon">📝</div><p>No notes yet. Add your first note while watching!</p></div>
+          ) : courseNotes.map(n => (
+            <div key={n.id} className="note-card">
+              <div className="note-text">{n.text}</div>
+              <div className="note-meta"><span className="note-timestamp">⏱ {n.timestamp}</span><span>{n.created}</span></div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "certificate" && (
+        <div>
+          {course.progress >= 80 ? (
+            <div className="cert-card">
+              <div className="cert-title">Certificate of Completion</div>
+              <div style={{ fontSize: 40, marginBottom: 8 }}>🏆</div>
+              <div className="cert-name">Alex Rivera</div>
+              <div className="cert-course">has successfully completed</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, marginBottom: 16 }}>{course.title}</div>
+              <div className="text-xs text-muted" style={{ marginBottom: 16 }}>Issued April 15, 2026 · NexLearn Academy</div>
+              <button className="btn btn-primary"><Icon name="cert" size={14} />Download Certificate</button>
+            </div>
+          ) : (
+            <div className="cert-card" style={{ opacity: 0.7 }}>
+              <div style={{ fontSize: 48, marginBottom: 12 }}>🔒</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Certificate Locked</div>
+              <div className="text-muted" style={{ marginBottom: 16 }}>Complete at least 80% of this course to unlock your certificate.</div>
+              <div className="progress-bar-wrap" style={{ maxWidth: 240, margin: "0 auto 8px" }}>
+                <div className="progress-bar" style={{ width: `${course.progress}%` }} />
+              </div>
+              <div className="text-sm text-muted">{course.progress}% / 80% required</div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProgressPage({ courses }) {
+  const enrolled = courses.filter(c => c.progress > 0);
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">My Progress</div>
+        <div className="page-sub">Track your learning journey</div>
+      </div>
+      <div className="stats-grid mb-4" style={{ marginBottom: 24 }}>
+        <div className="stat-card">
+          <div className="stat-label">Courses Enrolled</div>
+          <div className="stat-value text-cyan">{enrolled.length}</div>
+          <div className="stat-icon" style={{ background: "rgba(0,212,255,0.1)" }}><Icon name="book" size={18} className="text-cyan" /></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Avg Completion</div>
+          <div className="stat-value text-violet">{enrolled.length ? Math.round(enrolled.reduce((a, c) => a + c.progress, 0) / enrolled.length) : 0}%</div>
+          <div className="stat-icon" style={{ background: "rgba(168,85,247,0.1)" }}><Icon name="chart" size={18} className="text-violet" /></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Completed</div>
+          <div className="stat-value text-green">{enrolled.filter(c => c.progress >= 100).length}</div>
+          <div className="stat-icon" style={{ background: "rgba(16,185,129,0.1)" }}><Icon name="check" size={18} className="text-green" /></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Certificates</div>
+          <div className="stat-value text-amber">{enrolled.filter(c => c.progress >= 80).length}</div>
+          <div className="stat-icon" style={{ background: "rgba(245,158,11,0.1)" }}><Icon name="cert" size={18} className="text-amber" /></div>
+        </div>
+      </div>
+      <div className="glass-card mb-4" style={{ marginBottom: 20 }}>
+        <div className="card-title"><Icon name="chart" size={16} className="text-cyan" />Activity — Last 14 days</div>
+        <MiniBarChart data={ANALYTICS.weeklyData} />
+      </div>
+      <div className="glass-card">
+        <div className="card-title"><Icon name="book" size={16} className="text-violet" />Course Progress</div>
+        {enrolled.length === 0 ? (
+          <div className="empty-state"><div className="empty-icon">📈</div><p>Start a course to see your progress here.</p></div>
+        ) : enrolled.map(c => (
+          <div key={c.id} style={{ marginBottom: 20 }}>
+            <div className="flex justify-between items-center mb-1" style={{ marginBottom: 6 }}>
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>{c.title}</div>
+                <div className="text-xs text-muted">{c.instructor} · {c.lessons} lessons</div>
+              </div>
+              <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 18, color: c.progress >= 80 ? "var(--green)" : "var(--cyan)" }}>{c.progress}%</div>
+            </div>
+            <div className="progress-bar-wrap" style={{ height: 6 }}><div className="progress-bar" style={{ width: `${c.progress}%`, background: c.progress >= 80 ? "linear-gradient(90deg, var(--green), var(--cyan))" : undefined }} /></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BookmarksPage({ courses, onOpenCourse, onBookmark }) {
+  const saved = courses.filter(c => c.bookmarked);
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">Bookmarked Courses</div>
+        <div className="page-sub">{saved.length} courses saved</div>
+      </div>
+      {saved.length === 0 ? (
+        <div className="empty-state glass-card"><div className="empty-icon">🔖</div><p>No bookmarks yet. Save courses to find them here.</p></div>
+      ) : (
+        <div className="courses-grid">
+          {saved.map(c => <CourseCard key={c.id} course={c} onOpen={onOpenCourse} onBookmark={onBookmark} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminPage({ courses, onAddCourse, onDeleteCourse }) {
+  const [tab, setTab] = useState("overview");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newCourse, setNewCourse] = useState({ title: "", category: "Frontend", level: "Beginner", instructor: "", description: "", duration: "", videoId: "" });
+
+  const handleAdd = () => {
+    if (!newCourse.title.trim()) return;
+    onAddCourse({ ...newCourse, id: Date.now(), rating: 4.5, students: 0, progress: 0, tags: [newCourse.category], thumb: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=400&q=80", bookmarked: false, lessons: 0, price: 0 });
+    setShowAddModal(false);
+    setNewCourse({ title: "", category: "Frontend", level: "Beginner", instructor: "", description: "", duration: "", videoId: "" });
+  };
+
+  return (
+    <div className="page">
+      <div className="page-header flex justify-between items-center">
+        <div>
+          <div className="page-title">⚡ Admin Panel</div>
+          <div className="page-sub">Manage your platform</div>
+        </div>
+        <button className="btn btn-primary" onClick={() => setShowAddModal(true)}><Icon name="plus" size={14} />Add Course</button>
+      </div>
+
+      <div className="stats-grid mb-4" style={{ marginBottom: 24 }}>
+        {[
+          { label: "Total Students", value: ANALYTICS.totalStudents.toLocaleString(), icon: "users", color: "cyan", bg: "rgba(0,212,255,0.1)" },
+          { label: "Active Courses", value: courses.length, icon: "book", color: "violet", bg: "rgba(168,85,247,0.1)" },
+          { label: "Total Revenue", value: "$" + ANALYTICS.totalRevenue.toLocaleString(), icon: "lightning", color: "amber", bg: "rgba(245,158,11,0.1)" },
+          { label: "Completion Rate", value: ANALYTICS.completionRate + "%", icon: "chart", color: "green", bg: "rgba(16,185,129,0.1)" },
+        ].map(s => (
+          <div key={s.label} className="stat-card">
+            <div className="stat-label">{s.label}</div>
+            <div className={`stat-value text-${s.color}`}>{s.value}</div>
+            <div className="stat-icon" style={{ background: s.bg }}><Icon name={s.icon} size={18} className={`text-${s.color}`} /></div>
+          </div>
+        ))}
+      </div>
+
+      <div className="tab-bar">
+        {["overview", "courses", "users"].map(t => (
+          <button key={t} className={`tab-btn ${tab === t ? "active" : ""}`} onClick={() => setTab(t)}>
+            {t.charAt(0).toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && (
+        <div className="grid-2">
+          <div className="glass-card">
+            <div className="card-title"><Icon name="chart" size={16} className="text-cyan" />Student Enrollment Trend</div>
+            <MiniBarChart data={ANALYTICS.weeklyData} />
+          </div>
+          <div className="glass-card">
+            <div className="card-title"><Icon name="book" size={16} className="text-violet" />Category Breakdown</div>
+            <DonutChart data={ANALYTICS.categoryData} />
+          </div>
+        </div>
+      )}
+
+      {tab === "courses" && (
+        <div className="glass-card" style={{ padding: 0, overflow: "hidden" }}>
+          <table className="data-table">
+            <thead>
+              <tr><th>Course</th><th>Category</th><th>Students</th><th>Rating</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {courses.map(c => (
+                <tr key={c.id}>
+                  <td>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <img src={c.thumb} alt="" style={{ width: 44, height: 30, objectFit: "cover", borderRadius: 6 }} />
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: 13 }}>{c.title}</div>
+                        <div style={{ fontSize: 11, color: "var(--muted)" }}>{c.instructor}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span className="tag">{c.category}</span></td>
+                  <td><span style={{ fontWeight: 600 }}>{c.students.toLocaleString()}</span></td>
+                  <td><StarRating rating={c.rating} /></td>
+                  <td>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button className="btn-icon" title="Edit"><Icon name="edit" size={13} /></button>
+                      <button className="btn-icon" style={{ color: "var(--pink)", borderColor: "rgba(244,63,94,0.3)" }} onClick={() => onDeleteCourse(c.id)} title="Delete"><Icon name="trash" size={13} /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === "users" && (
+        <div className="glass-card" style={{ padding: 0, overflow: "hidden" }}>
+          <table className="data-table">
+            <thead><tr><th>User</th><th>Role</th><th>Courses</th><th>Joined</th><th>Actions</th></tr></thead>
+            <tbody>
+              {USERS.map(u => (
+                <tr key={u.id}>
+                  <td>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div className="avatar sm">{u.avatar}</div>
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: 13 }}>{u.name}</div>
+                        <div style={{ fontSize: 11, color: "var(--muted)" }}>{u.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span className="tag" style={u.role === "admin" ? { color: "var(--violet)", borderColor: "rgba(168,85,247,0.3)", background: "rgba(168,85,247,0.1)" } : {}}>{u.role}</span></td>
+                  <td><span style={{ fontWeight: 600 }}>{u.courses}</span></td>
+                  <td className="text-muted" style={{ fontSize: 13 }}>{u.joined}</td>
+                  <td>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button className="btn-icon"><Icon name="edit" size={13} /></button>
+                      <button className="btn-icon" style={{ color: "var(--pink)", borderColor: "rgba(244,63,94,0.3)" }}><Icon name="trash" size={13} /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {showAddModal && (
+        <div className="modal-bg" onClick={e => e.target === e.currentTarget && setShowAddModal(false)}>
+          <div className="modal">
+            <div className="modal-title">Add New Course <button className="btn-icon" onClick={() => setShowAddModal(false)}><Icon name="x" size={14} /></button></div>
+            <div className="form-group"><label className="form-label">Course Title</label><input className="form-input w-full" placeholder="e.g. Advanced React Mastery" value={newCourse.title} onChange={e => setNewCourse(p => ({ ...p, title: e.target.value }))} /></div>
+            <div className="grid-2">
+              <div className="form-group">
+                <label className="form-label">Category</label>
+                <select className="form-input w-full" value={newCourse.category} onChange={e => setNewCourse(p => ({ ...p, category: e.target.value }))}>
+                  {["Frontend", "Backend", "AI/ML", "Design", "DevOps", "Web3"].map(c => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Level</label>
+                <select className="form-input w-full" value={newCourse.level} onChange={e => setNewCourse(p => ({ ...p, level: e.target.value }))}>
+                  {["Beginner", "Intermediate", "Advanced"].map(l => <option key={l}>{l}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="form-group"><label className="form-label">Instructor Name</label><input className="form-input w-full" placeholder="e.g. Dr. Sarah Chen" value={newCourse.instructor} onChange={e => setNewCourse(p => ({ ...p, instructor: e.target.value }))} /></div>
+            <div className="form-group"><label className="form-label">Description</label><textarea className="form-input w-full" placeholder="Describe what students will learn..." value={newCourse.description} onChange={e => setNewCourse(p => ({ ...p, description: e.target.value }))} /></div>
+            <div className="grid-2">
+              <div className="form-group"><label className="form-label">Duration</label><input className="form-input w-full" placeholder="e.g. 24h" value={newCourse.duration} onChange={e => setNewCourse(p => ({ ...p, duration: e.target.value }))} /></div>
+              <div className="form-group"><label className="form-label">YouTube Video ID</label><input className="form-input w-full" placeholder="e.g. dQw4w9WgXcQ" value={newCourse.videoId} onChange={e => setNewCourse(p => ({ ...p, videoId: e.target.value }))} /></div>
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 4 }}>
+              <button className="btn btn-ghost" onClick={() => setShowAddModal(false)}>Cancel</button>
+              <button className="btn btn-primary" onClick={handleAdd}><Icon name="plus" size={14} />Create Course</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── AI CHAT ─────────────────────────────────────────────────────────────────
+function AIChat({ onClose }) {
+  const [msgs, setMsgs] = useState([
+    { role: "ai", text: "Hi! I'm your AI learning assistant 🤖 Ask me anything about your courses, concepts, or get personalized recommendations!" }
+  ]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const bodyRef = useRef(null);
+
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+  }, [msgs]);
+
+  const send = async () => {
+    if (!input.trim() || loading) return;
+    const q = input.trim();
+    setInput("");
+    setMsgs(p => [...p, { role: "user", text: q }]);
+    setLoading(true);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: "You are NexLearn's AI teaching assistant. You help students with course concepts, programming questions, career advice, and learning strategies. Be concise, encouraging, and use emojis sparingly. Keep responses under 150 words.",
+          messages: [{ role: "user", content: q }]
+        })
+      });
+      const data = await res.json();
+      const text = data.content?.map(b => b.text || "").join("") || "Sorry, I couldn't get a response. Please try again!";
+      setMsgs(p => [...p, { role: "ai", text }]);
+    } catch {
+      setMsgs(p => [...p, { role: "ai", text: "I'm having trouble connecting right now. Please try again in a moment! 🔄" }]);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="chat-panel">
+      <div className="chat-header">
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg,var(--violet),var(--cyan))", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="bot" size={16} />
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, fontFamily: "var(--font-display)" }}>AI Teacher</div>
+          <div style={{ fontSize: 11, color: "var(--green)", display: "flex", alignItems: "center", gap: 4 }}>
+            <div style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--green)" }} /> Online
+          </div>
+        </div>
+        <button className="btn-icon" onClick={onClose}><Icon name="x" size={14} /></button>
+      </div>
+      <div className="chat-body" ref={bodyRef}>
+        {msgs.map((m, i) => (
+          <div key={i} className={`chat-msg ${m.role}`}>
+            <div className="chat-bubble">{m.text}</div>
+          </div>
+        ))}
+        {loading && (
+          <div className="chat-msg ai">
+            <div className="chat-bubble" style={{ display: "flex", gap: 4, padding: "12px 14px" }}>
+              {[0, 1, 2].map(i => <div key={i} style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--cyan)", animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }} />)}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="chat-footer">
+        <input className="chat-input" placeholder="Ask anything..." value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && send()} />
+        <button className="btn btn-primary btn-sm" style={{ borderRadius: 10, padding: "9px 12px" }} onClick={send} disabled={loading}>
+          <Icon name="send" size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── AUTH ─────────────────────────────────────────────────────────────────────
+function AuthPage({ onLogin }) {
+  const [mode, setMode] = useState("login");
+  const [form, setForm] = useState({ name: "", email: "demo@nexlearn.io", password: "demo123", role: "user" });
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+
+  const submit = () => {
+    if (!form.email || !form.password) { setErr("Please fill in all fields."); return; }
+    if (mode === "register" && !form.name) { setErr("Please enter your name."); return; }
+    setLoading(true); setErr("");
+    setTimeout(() => {
+      setLoading(false);
+      onLogin({ name: form.name || "Alex Rivera", email: form.email, role: form.role, avatar: form.name ? form.name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase() : "AR" });
+    }, 1200);
+  };
+
+  return (
+    <div className="auth-wrap">
+      <div className="auth-glow" style={{ width: 500, height: 500, top: -100, right: -100, background: "radial-gradient(circle, rgba(168,85,247,0.12), transparent 70%)" }} />
+      <div className="auth-glow" style={{ width: 400, height: 400, bottom: -100, left: -100, background: "radial-gradient(circle, rgba(0,212,255,0.08), transparent 70%)" }} />
+      <div className="auth-card">
+        <div className="auth-logo">
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+            <div className="logo-mark">N</div>
+            <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22 }}>Nex<span style={{ color: "var(--cyan)" }}>Learn</span></span>
+          </div>
+        </div>
+        <div className="auth-title">{mode === "login" ? "Welcome back" : "Create account"}</div>
+        <div className="auth-sub">{mode === "login" ? "Sign in to continue your learning journey" : "Start learning with 6,000+ students worldwide"}</div>
+
+        {err && <div style={{ background: "rgba(244,63,94,0.12)", border: "1px solid rgba(244,63,94,0.3)", borderRadius: 10, padding: "10px 14px", fontSize: 13, color: "var(--pink)", marginBottom: 16 }}>{err}</div>}
+
+        {mode === "register" && (
+          <div className="form-group"><label className="form-label">Full Name</label><input className="form-input w-full" placeholder="Your name" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} /></div>
+        )}
+        <div className="form-group"><label className="form-label">Email</label><input className="form-input w-full" type="email" placeholder="you@example.com" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} /></div>
+        <div className="form-group"><label className="form-label">Password</label><input className="form-input w-full" type="password" placeholder="••••••••" value={form.password} onChange={e => setForm(p => ({ ...p, password: e.target.value }))} /></div>
+        {mode === "register" && (
+          <div className="form-group">
+            <label className="form-label">Role</label>
+            <select className="form-input w-full" value={form.role} onChange={e => setForm(p => ({ ...p, role: e.target.value }))}>
+              <option value="user">Student</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        )}
+
+        <button className="btn btn-primary w-full" style={{ justifyContent: "center", marginBottom: 8 }} onClick={submit} disabled={loading}>
+          {loading ? <div style={{ width: 16, height: 16, border: "2px solid rgba(0,0,0,0.3)", borderTopColor: "#000", borderRadius: "50%", animation: "spin 0.6s linear infinite" }} /> : (mode === "login" ? "Sign In" : "Create Account")}
+        </button>
+
+        <div className="auth-divider"><span>or try demo</span></div>
+        <button className="btn btn-ghost w-full" style={{ justifyContent: "center" }} onClick={() => onLogin({ name: "Alex Rivera", email: "demo@nexlearn.io", role: "admin", avatar: "AR" })}>
+          <Icon name="lightning" size={14} className="text-amber" />Continue as Demo Admin
+        </button>
+
+        <div className="auth-switch">
+          {mode === "login" ? <>Don't have an account? <a onClick={() => setMode("register")}>Register free</a></> : <>Already have an account? <a onClick={() => setMode("login")}>Sign in</a></>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [page, setPage] = useState("dashboard");
+  const [courses, setCourses] = useState(COURSES);
+  const [notes, setNotes] = useState(NOTES);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [searchQ, setSearchQ] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const searchRef = useRef(null);
+
+  const searchResults = searchQ.length > 1 ? courses.filter(c => c.title.toLowerCase().includes(searchQ.toLowerCase()) || c.category.toLowerCase().includes(searchQ.toLowerCase())) : [];
+
+  const handleNav = (p) => { setPage(p); setSelectedCourse(null); setSidebarOpen(false); };
+
+  const handleOpenCourse = (c) => { setSelectedCourse(c); setPage("course-detail"); };
+
+  const handleBookmark = (id) => setCourses(prev => prev.map(c => c.id === id ? { ...c, bookmarked: !c.bookmarked } : c));
+
+  const handleAddCourse = (c) => setCourses(prev => [...prev, c]);
+  const handleDeleteCourse = (id) => setCourses(prev => prev.filter(c => c.id !== id));
+
+  const handleSaveNote = (courseId, note) => setNotes(prev => ({ ...prev, [courseId]: [...(prev[courseId] || []), note] }));
+
+  const navItems = [
+    { icon: "home", label: "Dashboard", key: "dashboard" },
+    { icon: "book", label: "Courses", key: "courses" },
+    { icon: "chart", label: "My Progress", key: "progress" },
+    { icon: "bookmark", label: "Bookmarks", key: "bookmarks", badge: courses.filter(c => c.bookmarked).length },
+    { icon: "note", label: "Notes", key: "notes" },
+    { icon: "cert", label: "Certificates", key: "certs" },
+  ];
+  const adminNavItems = [{ icon: "settings", label: "Admin Panel", key: "admin" }];
+
+  if (!user) return (
+    <>
+      <style>{STYLE}</style>
+      <AuthPage onLogin={setUser} />
+    </>
+  );
+
+  const activePage = selectedCourse && page === "course-detail" ? "courses" : page;
+
+  return (
+    <>
+      <style>{STYLE}</style>
+      <div className="app">
+        {/* Mobile overlay */}
+        {sidebarOpen && <div onClick={() => setSidebarOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 99, display: "none" }} className="mobile-overlay" />}
+
+        {/* SIDEBAR */}
+        <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
+          <div className="sidebar-logo">
+            <div className="logo-mark">N</div>
+            <span className="logo-text">Nex<span>Learn</span></span>
+          </div>
+          <nav className="sidebar-nav">
+            <div className="nav-section">Learning</div>
+            {navItems.map(item => (
+              <div key={item.key} className={`nav-item ${activePage === item.key ? "active" : ""}`} onClick={() => handleNav(item.key)}>
+                <Icon name={item.icon} size={16} />
+                {item.label}
+                {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+              </div>
+            ))}
+            {user.role === "admin" && (
+              <>
+                <div className="nav-section">Admin</div>
+                {adminNavItems.map(item => (
+                  <div key={item.key} className={`nav-item ${activePage === item.key ? "active" : ""}`} onClick={() => handleNav(item.key)}>
+                    <Icon name={item.icon} size={16} />{item.label}
+                  </div>
+                ))}
+              </>
+            )}
+          </nav>
+          <div className="sidebar-footer">
+            <div className="user-card">
+              <div className="avatar">{user.avatar}</div>
+              <div className="user-info-text">
+                <div className="user-name">{user.name}</div>
+                <div className="user-role">{user.role === "admin" ? "⚡ Admin" : "Student"}</div>
+              </div>
+              <button className="btn-icon" onClick={() => setUser(null)} title="Sign out"><Icon name="x" size={12} /></button>
+            </div>
+          </div>
+        </aside>
+
+        {/* MAIN */}
+        <main className="main">
+          <div className="topbar">
+            <button className="btn-icon" style={{ display: "none" }} onClick={() => setSidebarOpen(true)}><Icon name="menu" size={16} /></button>
+            <div className="topbar-title" style={{ display: window.innerWidth < 768 ? "block" : "none" }}>NexLearn</div>
+
+            <div className="search-wrap" ref={searchRef}>
+              <span className="search-icon"><Icon name="search" size={15} /></span>
+              <input className="search-input" placeholder="Search courses, topics..." value={searchQ} onChange={e => { setSearchQ(e.target.value); setShowSearch(true); }} onFocus={() => setShowSearch(true)} onBlur={() => setTimeout(() => setShowSearch(false), 200)} />
+              {showSearch && searchResults.length > 0 && (
+                <div className="search-dropdown">
+                  {searchResults.map(c => (
+                    <div key={c.id} className="search-item" onMouseDown={() => { handleOpenCourse(c); setSearchQ(""); setShowSearch(false); }}>
+                      <img src={c.thumb} alt="" style={{ width: 36, height: 24, objectFit: "cover", borderRadius: 4 }} />
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: 13 }}>{c.title}</div>
+                        <div style={{ fontSize: 11, color: "var(--muted)" }}>{c.category} · {c.level}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
+              <button className="btn btn-ghost btn-sm" onClick={() => setChatOpen(!chatOpen)}>
+                <Icon name="bot" size={14} />AI Teacher
+              </button>
+              <div className="avatar sm">{user.avatar}</div>
+            </div>
+          </div>
+
+          {/* PAGES */}
+          {page === "dashboard" && <DashboardPage user={user} courses={courses} onOpenCourse={handleOpenCourse} onBookmark={handleBookmark} />}
+          {page === "courses" && !selectedCourse && <CoursesPage courses={courses} onOpenCourse={handleOpenCourse} onBookmark={handleBookmark} loading={loading} />}
+          {page === "course-detail" && selectedCourse && <CourseDetailPage course={selectedCourse} notes={notes} onBack={() => { setSelectedCourse(null); setPage("courses"); }} onSaveNote={handleSaveNote} />}
+          {page === "progress" && <ProgressPage courses={courses} />}
+          {page === "bookmarks" && <BookmarksPage courses={courses} onOpenCourse={handleOpenCourse} onBookmark={handleBookmark} />}
+          {page === "admin" && <AdminPage courses={courses} onAddCourse={handleAddCourse} onDeleteCourse={handleDeleteCourse} />}
+          {page === "notes" && (
+            <div className="page">
+              <div className="page-header"><div className="page-title">My Notes</div><div className="page-sub">All your course notes</div></div>
+              {Object.entries(notes).map(([courseId, courseNotes]) => {
+                if (!courseNotes.length) return null;
+                const c = courses.find(x => x.id === parseInt(courseId));
+                return (
+                  <div key={courseId} className="mb-4" style={{ marginBottom: 20 }}>
+                    <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 15, marginBottom: 10, color: "var(--cyan)" }}>{c?.title || "Unknown Course"}</div>
+                    {courseNotes.map(n => <div key={n.id} className="note-card"><div className="note-text">{n.text}</div><div className="note-meta"><span className="note-timestamp">⏱ {n.timestamp}</span><span>{n.created}</span></div></div>)}
+                  </div>
+                );
+              })}
+              {!Object.values(notes).flat().length && <div className="empty-state glass-card"><div className="empty-icon">📝</div><p>No notes yet. Add notes while watching courses!</p></div>}
+            </div>
+          )}
+          {page === "certs" && (
+            <div className="page">
+              <div className="page-header"><div className="page-title">Certificates</div><div className="page-sub">Your earned achievements</div></div>
+              <div className="courses-grid">
+                {courses.filter(c => c.progress >= 80).map(c => (
+                  <div key={c.id} className="cert-card">
+                    <div className="cert-title">Certificate of Completion</div>
+                    <div style={{ fontSize: 32, marginBottom: 8 }}>🏆</div>
+                    <div className="cert-name">{user.name}</div>
+                    <div className="cert-course">completed</div>
+                    <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 14, margin: "8px 0 12px" }}>{c.title}</div>
+                    <button className="btn btn-primary btn-sm"><Icon name="cert" size={12} />Download</button>
+                  </div>
+                ))}
+                {!courses.filter(c => c.progress >= 80).length && <div className="empty-state glass-card" style={{ gridColumn: "1/-1" }}><div className="empty-icon">🎓</div><p>Complete 80% of any course to earn a certificate.</p></div>}
+              </div>
+            </div>
+          )}
+        </main>
+
+        {/* AI CHAT */}
+        {chatOpen ? <AIChat onClose={() => setChatOpen(false)} /> : (
+          <button className="chat-fab" onClick={() => setChatOpen(true)}>
+            <Icon name="bot" size={22} />
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
